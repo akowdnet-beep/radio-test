@@ -1,0 +1,38 @@
+name: Unpack
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack radio-test.zip
+        run: |
+          set -e
+          rm -rf _unpack _incoming_workflows
+          mkdir _unpack
+          unzip -o radio-test.zip -d _unpack
+          find _unpack -type f | sort
+          if [ -d _unpack/radio-test ]; then SRC=_unpack/radio-test; else SRC=_unpack; fi
+          cp -a "$SRC"/. .
+          rm -rf _unpack radio-test.zip __MACOSX
+          if [ -d .github/workflows ]; then
+            mkdir -p _incoming_workflows
+            for f in .github/workflows/*; do
+              [ -f "$f" ] || continue
+              [ "$f" = ".github/workflows/unpack.yml" ] && continue
+              mv "$f" _incoming_workflows/
+            done
+            rmdir _incoming_workflows 2>/dev/null || true
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Unpack radio-test.zip"
+          git push
